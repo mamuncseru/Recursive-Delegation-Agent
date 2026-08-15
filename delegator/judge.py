@@ -165,6 +165,20 @@ class PairwiseResult:
             return 0.5
         return 1.0 if outcome == system else 0.0
 
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "PairwiseResult":
+        return cls(
+            task_id=d["task_id"],
+            verdicts=tuple(
+                Verdict(v["winner"], v.get("margin", ""), v.get("reasoning", ""),
+                        v["a_was"])
+                for v in d.get("verdicts", [])
+            ),
+            usage=Usage(**d.get("usage", {})),
+            cost_usd=d.get("cost_usd", 0.0),
+            error=d.get("error"),
+        )
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "task_id": self.task_id,
@@ -198,6 +212,22 @@ class RubricScore:
         if not self.criteria:
             return 0.0
         return sum(1 for _, met, _ in self.criteria if met) / len(self.criteria)
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "RubricScore":
+        return cls(
+            task_id=d["task_id"],
+            system=d["system"],
+            criteria=tuple(
+                (c.get("criterion", ""), bool(c.get("met")), c.get("note", ""))
+                for c in d.get("criteria", [])
+            ),
+            overall=d.get("overall", 0),
+            reasoning=d.get("reasoning", ""),
+            usage=Usage(**d.get("usage", {})),
+            cost_usd=d.get("cost_usd", 0.0),
+            error=d.get("error"),
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {

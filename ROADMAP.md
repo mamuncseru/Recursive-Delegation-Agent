@@ -71,7 +71,7 @@ One commit per phase; each phase leaves the repo working and tested.
       (offline or live), persists per-task results and trees under
       `results/<run_id>/`; blind pairwise judge in both orderings plus rubric
       scoring.
-- [ ] **Phase 10 — Comparison report, CLI & demo.** `comparison_report.md`
+- [x] **Phase 10 — Comparison report, CLI & demo.** `comparison_report.md`
       (cost, quality, latency, tree shape, budget utilisation, per-task
       breakdown), `python -m delegator run|show|report|demo` CLI,
       `examples/offline_demo.py`, README.

@@ -43,6 +43,19 @@ class ExperimentConfig:
     judge: bool = True
     write_html: bool = True
 
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "ExperimentConfig":
+        policy = d.get("policy", {})
+        return cls(
+            budget_per_task=d.get("budget_per_task", 200_000),
+            max_depth=d.get("max_depth", 3),
+            max_output_tokens=d.get("max_output_tokens", 4_000),
+            parallel_children=d.get("parallel_children", False),
+            policy=AllocationPolicy(**policy) if policy else AllocationPolicy(),
+            judge_budget=d.get("judge_budget", 400_000),
+            judge=d.get("judge", True),
+        )
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "budget_per_task": self.budget_per_task,
@@ -90,6 +103,23 @@ class TaskOutcome:
             return float("inf")
         return self.recursive.budget_spent / self.flat.budget_spent
 
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "TaskOutcome":
+        pairwise = d.get("pairwise")
+        rec_rubric = d.get("recursive_rubric")
+        flat_rubric = d.get("flat_rubric")
+        return cls(
+            task_id=d["task_id"],
+            complexity=d["complexity"],
+            recursive=RunResult.from_dict(d["recursive"]),
+            flat=RunResult.from_dict(d["flat"]),
+            recursive_checks=d.get("recursive_checks", {}),
+            flat_checks=d.get("flat_checks", {}),
+            pairwise=PairwiseResult.from_dict(pairwise) if pairwise else None,
+            recursive_rubric=RubricScore.from_dict(rec_rubric) if rec_rubric else None,
+            flat_rubric=RubricScore.from_dict(flat_rubric) if flat_rubric else None,
+        )
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "task_id": self.task_id,
@@ -124,6 +154,19 @@ class Experiment:
     @property
     def systems(self) -> tuple[str, str]:
         return ("recursive", "flat")
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "Experiment":
+        return cls(
+            run_id=d["run_id"],
+            created_at=d.get("created_at", 0.0),
+            model=d.get("model", "unknown"),
+            offline=d.get("offline", False),
+            config=ExperimentConfig.from_dict(d.get("config", {})),
+            outcomes=tuple(TaskOutcome.from_dict(o) for o in d.get("outcomes", [])),
+            judge_tokens=d.get("judge_tokens", 0),
+            judge_cost_usd=d.get("judge_cost_usd", 0.0),
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {
