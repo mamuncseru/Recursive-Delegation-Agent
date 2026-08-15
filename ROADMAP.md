@@ -51,7 +51,7 @@ One commit per phase; each phase leaves the repo working and tested.
       (structured outputs, token + cost tracking, pricing table) and
       `ScriptedClient` (deterministic, keyless). Every call is metered through the
       ledger before it is made.
-- [ ] **Phase 4 — Complexity triage.** Structured decision per node —
+- [x] **Phase 4 — Complexity triage.** Structured decision per node —
       `{complexity, strategy: solve|decompose, reasoning, subtasks[]}` — plus the
       guards that override the model: depth cap and budget floor force `solve`.
 - [ ] **Phase 5 — Recursive delegation engine.** The loop that ties it together:
