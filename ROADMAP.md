@@ -43,7 +43,7 @@ One commit per phase; each phase leaves the repo working and tested.
 - [x] **Phase 1 — Core models & run journal.** Frozen dataclasses for tasks, node
       records, decisions, usage and run results; append-only JSONL journal with
       typed event helpers and a reader.
-- [ ] **Phase 2 — Shared budget ledger.** Thread-safe `BudgetLedger` over one
+- [x] **Phase 2 — Shared budget ledger.** Thread-safe `BudgetLedger` over one
       token pool: `reserve` / `commit` / `refund` / `remaining`, per-node
       accounting, allocation policy for splitting a parent's slice across
       children, and the exhaustion signals the agent reads.
