@@ -47,7 +47,7 @@ One commit per phase; each phase leaves the repo working and tested.
       token pool: `reserve` / `commit` / `refund` / `remaining`, per-node
       accounting, allocation policy for splitting a parent's slice across
       children, and the exhaustion signals the agent reads.
-- [ ] **Phase 3 — Model clients.** Shared message interface; `AnthropicClient`
+- [x] **Phase 3 — Model clients.** Shared message interface; `AnthropicClient`
       (structured outputs, token + cost tracking, pricing table) and
       `ScriptedClient` (deterministic, keyless). Every call is metered through the
       ledger before it is made.

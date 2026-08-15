@@ -41,9 +41,11 @@ class AllocationPolicy:
     unable to afford the call that combines them.
     """
 
+    # Sized for a live run on `claude-opus-5` with adaptive thinking on, where
+    # thinking and answer share one `max_tokens`. Offline tests pass their own.
     aggregation_reserve: float = 0.15
-    min_child_allowance: int = 2_000
-    solve_floor: int = 800
+    min_child_allowance: int = 6_000
+    solve_floor: int = 2_000
 
     def __post_init__(self) -> None:
         if not 0.0 <= self.aggregation_reserve < 1.0:
