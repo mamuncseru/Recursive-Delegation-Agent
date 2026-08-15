@@ -58,7 +58,7 @@ One commit per phase; each phase leaves the repo working and tested.
       triage → solve, or decompose → allocate budget → spawn a child agent per
       subtask → aggregate. Handles partial and failed children, records a node per
       agent, and returns the root answer.
-- [ ] **Phase 6 — Delegation tree & visualization.** Tree assembly from the node
+- [x] **Phase 6 — Delegation tree & visualization.** Tree assembly from the node
       records, ASCII renderer for the terminal, and a self-contained HTML page per
       run (nodes colour-coded by decision, sized by tokens, hover for the task and
       answer).

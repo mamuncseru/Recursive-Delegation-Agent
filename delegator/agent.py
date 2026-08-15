@@ -80,10 +80,17 @@ class _Outcome:
         return [self.node, *self.descendants]
 
 
-def _worst(statuses: list[NodeStatus]) -> NodeStatus:
-    if "failed" in statuses:
+def _combine(own: NodeStatus, children: list[NodeStatus]) -> NodeStatus:
+    """A node's status, given its own outcome and its children's.
+
+    Only the node's *own* step can fail it — `failed` means "produced nothing
+    usable". A failed child degrades the parent to `partial`: the parent still
+    answered, just with a hole in it. Collapsing those two cases would make a
+    tree that lost one leaf indistinguishable from one that lost everything.
+    """
+    if own == "failed":
         return "failed"
-    if "partial" in statuses:
+    if own == "partial" or any(status != "ok" for status in children):
         return "partial"
     return "ok"
 
@@ -253,8 +260,7 @@ class RecursiveDelegatingAgent:
             task=task, context=context, subtasks=subtasks,
             child_outcomes=child_outcomes, caller=caller,
         )
-        child_statuses = [o.node.status for o in child_outcomes]
-        status = _worst([status, *child_statuses])
+        status = _combine(status, [o.node.status for o in child_outcomes])
 
         descendants: list[NodeRecord] = []
         for outcome in child_outcomes:

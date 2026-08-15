@@ -231,6 +231,26 @@ def _digest(text: str, length: int = 8) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:length]
 
 
+def _task_from_prompt(text: str) -> str:
+    """Pull the task out of an agent prompt.
+
+    Agent prompts are `TASK\\n<the task>\\n\\n<OTHER SECTION>…`. Without this the
+    scripted client would treat the whole prompt as the task and every level of
+    recursion would nest the previous level's headers inside the next subtask.
+    """
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.strip() in ("TASK", "ORIGINAL TASK"):
+            body = []
+            for follow in lines[i + 1:]:
+                if not follow.strip():
+                    break
+                body.append(follow.strip())
+            if body:
+                return " ".join(body)
+    return _first_content_line(text, limit=200)
+
+
 def _first_content_line(text: str, limit: int = 120) -> str:
     """First real line of a prompt, skipping the ALL-CAPS section headers.
 
@@ -303,7 +323,7 @@ class ScriptedClient:
             }
 
         n = min(self.max_subtasks, max(2, complexity - 1))
-        base = strip_marker(prompt)
+        base = strip_marker(_task_from_prompt(prompt))
         child_level = complexity - 1
         subtasks = [
             {
@@ -336,8 +356,7 @@ class ScriptedClient:
         if isinstance(override, str):
             return override
 
-        base = strip_marker(prompt)
-        head = _first_content_line(base)
+        head = _first_content_line(strip_marker(_task_from_prompt(prompt)))
         if purpose == "aggregate":
             return f"Combined answer [{_digest(prompt)}] covering: {head}"
         return f"Answer [{_digest(prompt)}] to: {head}"

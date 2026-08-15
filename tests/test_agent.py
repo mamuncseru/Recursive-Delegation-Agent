@@ -258,6 +258,40 @@ def test_failed_aggregation_stitches_the_pieces_instead_of_losing_them():
         assert child.answer in root.answer
 
 
+class BrokenOnOnePiece(ScriptedClient):
+    """Fails exactly one leaf, so the parent keeps a usable partial answer."""
+
+    def complete(self, *, system, prompt, max_tokens, purpose):
+        if purpose == "solve" and "Part 2 of" in prompt:
+            raise RuntimeError("upstream source unreachable")
+        return super().complete(system=system, prompt=prompt,
+                                max_tokens=max_tokens, purpose=purpose)
+
+
+def test_one_failed_child_makes_the_parent_partial_not_failed():
+    result = run("[c3] task", client=BrokenOnOnePiece(), max_depth=1)
+    root = by_id(result)[result.root_node_id]
+
+    failed_kids = [by_id(result)[c] for c in root.children
+                   if by_id(result)[c].status == "failed"]
+    ok_kids = [by_id(result)[c] for c in root.children
+               if by_id(result)[c].status == "ok"]
+    assert failed_kids and ok_kids, "test needs a mix of failed and ok children"
+
+    # The root still answered, using the pieces that came back.
+    assert root.status == "partial"
+    assert root.answer
+    assert result.status == "partial"
+
+
+def test_a_node_only_fails_when_it_produces_nothing_itself():
+    all_broken = run("[c3] task", client=BrokenOnSolve())
+    one_broken = run("[c3] task", client=BrokenOnOnePiece(), max_depth=1)
+
+    assert by_id(all_broken)[all_broken.root_node_id].status == "failed"
+    assert by_id(one_broken)[one_broken.root_node_id].status == "partial"
+
+
 def test_status_propagates_upward():
     result = run("[c4] task", client=BrokenOnSolve())
     root = by_id(result)[result.root_node_id]
