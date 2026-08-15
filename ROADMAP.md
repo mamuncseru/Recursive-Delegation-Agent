@@ -62,7 +62,7 @@ One commit per phase; each phase leaves the repo working and tested.
       records, ASCII renderer for the terminal, and a self-contained HTML page per
       run (nodes colour-coded by decision, sized by tokens, hover for the task and
       answer).
-- [ ] **Phase 7 — Flat baseline agent.** Single-agent solver over the same client,
+- [x] **Phase 7 — Flat baseline agent.** Single-agent solver over the same client,
       same budget ledger, same result shape — one node, no children.
 - [ ] **Phase 8 — Task suite.** 10 self-contained tasks spanning trivial → highly
       compound, each with a judging rubric and, where possible, a deterministic

@@ -21,7 +21,8 @@ StopReason = Literal[
     "depth_capped",     # would have decomposed, but hit max_depth
     "budget_floor",     # would have decomposed, but couldn't afford the children
     "budget_exhausted",  # couldn't afford to solve either; answer is partial/empty
-    "error",            # the client raised
+    "error",            # the client raised, or returned something unusable
+    "single_agent",     # the flat baseline: no decision was ever offered
 ]
 
 NodeStatus = Literal["ok", "partial", "failed"]
