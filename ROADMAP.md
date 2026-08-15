@@ -67,7 +67,7 @@ One commit per phase; each phase leaves the repo working and tested.
 - [x] **Phase 8 — Task suite.** 10 self-contained tasks spanning trivial → highly
       compound, each with a judging rubric and, where possible, a deterministic
       checker so some of the quality signal isn't judge-dependent.
-- [ ] **Phase 9 — Experiment runner & judge.** Runs both systems over all 10 tasks
+- [x] **Phase 9 — Experiment runner & judge.** Runs both systems over all 10 tasks
       (offline or live), persists per-task results and trees under
       `results/<run_id>/`; blind pairwise judge in both orderings plus rubric
       scoring.

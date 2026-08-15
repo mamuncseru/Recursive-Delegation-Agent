@@ -31,7 +31,7 @@ DEFAULT_MODEL = "claude-opus-5"
 
 # Purposes a call can serve. ScriptedClient dispatches on these; AnthropicClient
 # only records them.
-PURPOSES = ("triage", "solve", "aggregate", "judge")
+PURPOSES = ("triage", "solve", "aggregate", "judge_pairwise", "judge_rubric")
 
 
 # -- pricing --------------------------------------------------------------
@@ -308,8 +308,10 @@ class ScriptedClient:
 
         if purpose == "triage":
             return self._triage(prompt)
-        if purpose == "judge":
-            return self._judge(prompt)
+        if purpose == "judge_pairwise":
+            return self._judge_pairwise(prompt)
+        if purpose == "judge_rubric":
+            return self._judge_rubric(prompt)
         return {"text": self._text_for(purpose, prompt)}
 
     def _triage(self, prompt: str) -> dict[str, Any]:
@@ -339,14 +341,49 @@ class ScriptedClient:
             "subtasks": subtasks,
         }
 
-    def _judge(self, prompt: str) -> dict[str, Any]:
-        # Deterministic but input-dependent, so both orderings can be compared.
-        score = int(_digest(prompt, 4), 16) % 5 + 1
+    def _judge_pairwise(self, prompt: str) -> dict[str, Any]:
+        """A deliberately *neutral* scripted verdict.
+
+        It would be easy to make the offline judge prefer whichever answer is
+        longer — which is always the recursive one — and the offline report
+        would then show a confident, entirely manufactured win. Keying off a
+        content hash instead means offline verdicts are noise, which is the
+        honest thing for a simulation to produce: it exercises the tie and
+        position-bias machinery without inventing a finding.
+        """
+        roll = int(_digest(prompt, 4), 16) % 5
+        winner = ("A", "B", "tie", "A", "B")[roll]
         return {
-            "winner": "A" if score % 2 else "B",
-            "score_a": score,
-            "score_b": 6 - score,
-            "reasoning": f"scripted judgement {_digest(prompt)}",
+            "winner": winner,
+            "margin": ("slight", "clear", "none", "decisive", "slight")[roll],
+            "reasoning": (
+                f"scripted verdict {_digest(prompt)} — offline judging is a "
+                "simulation and carries no information about quality"
+            ),
+        }
+
+    def _judge_rubric(self, prompt: str) -> dict[str, Any]:
+        """Scripted per-criterion scoring, neutral for the same reason."""
+        criteria = [
+            line.strip()[3:].strip()
+            for line in prompt.splitlines()
+            if re.match(r"^\s*\d+\.\s+\S", line)
+        ] or ["(no criteria parsed)"]
+
+        entries = []
+        for i, criterion in enumerate(criteria):
+            met = int(_digest(f"{prompt}:{i}", 3), 16) % 2 == 0
+            entries.append({
+                "criterion": criterion,
+                "met": met,
+                "note": f"scripted check {_digest(criterion, 4)}",
+            })
+        met_count = sum(1 for e in entries if e["met"])
+        overall = 1 + round(4 * met_count / len(entries))
+        return {
+            "criteria": entries,
+            "overall": max(1, min(5, overall)),
+            "reasoning": "scripted rubric scoring; not a quality measurement",
         }
 
     def _text_for(self, purpose: str, prompt: str) -> str:

@@ -191,12 +191,48 @@ def test_callable_override_sees_the_prompt():
     assert got.text == "saw:hello"
 
 
-def test_judge_override_and_default_shape():
-    data = ScriptedClient().complete_structured(
-        system="s", prompt="A vs B", schema=TRIAGE_SCHEMA, max_tokens=100,
-        purpose="judge").data
-    assert data["winner"] in ("A", "B")
-    assert data["score_a"] + data["score_b"] == 6
+def _judge(purpose, prompt="A vs B"):
+    return ScriptedClient().complete_structured(
+        system="s", prompt=prompt, schema=TRIAGE_SCHEMA, max_tokens=500,
+        purpose=purpose).data
+
+
+def test_scripted_pairwise_verdict_matches_the_judge_schema():
+    data = _judge("judge_pairwise")
+    assert data["winner"] in ("A", "B", "tie")
+    assert data["margin"] in ("decisive", "clear", "slight", "none")
+    assert "simulation" in data["reasoning"]
+
+
+def test_scripted_pairwise_verdict_is_neutral_not_length_biased():
+    """Offline judging must not manufacture a win for the wordier system."""
+    short, long = "brief.", "words " * 400
+    a_first = _judge("judge_pairwise", f"ANSWER A\n{long}\n\nANSWER B\n{short}")
+    b_first = _judge("judge_pairwise", f"ANSWER A\n{short}\n\nANSWER B\n{long}")
+    # A length-biased judge would say "A" then "B"; a neutral one has no reason to.
+    assert not (a_first["winner"] == "A" and b_first["winner"] == "B")
+
+
+def test_scripted_rubric_parses_the_numbered_criteria():
+    prompt = ("TASK\nx\n\nCRITERIA\n1. covers the first thing\n"
+              "2. covers the second thing\n3. covers the third\n\nANSWER\nhi")
+    data = _judge("judge_rubric", prompt)
+
+    assert [c["criterion"] for c in data["criteria"]] == [
+        "covers the first thing", "covers the second thing", "covers the third"]
+    assert 1 <= data["overall"] <= 5
+    assert all(isinstance(c["met"], bool) for c in data["criteria"])
+
+
+def test_scripted_rubric_survives_criteria_it_cannot_parse():
+    data = _judge("judge_rubric", "no criteria here")
+    assert len(data["criteria"]) == 1
+    assert 1 <= data["overall"] <= 5
+
+
+def test_scripted_judging_is_deterministic():
+    assert _judge("judge_pairwise") == _judge("judge_pairwise")
+    assert _judge("judge_rubric") == _judge("judge_rubric")
 
 
 # -- live client against a fake SDK ---------------------------------------
