@@ -231,6 +231,20 @@ def _digest(text: str, length: int = 8) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:length]
 
 
+def _first_content_line(text: str, limit: int = 120) -> str:
+    """First real line of a prompt, skipping the ALL-CAPS section headers.
+
+    Agent prompts are laid out as `ORIGINAL TASK\\n<the task>`, so naively taking
+    line one would make every scripted answer read "covering: ORIGINAL TASK".
+    """
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or (line.isupper() and len(line.split()) <= 8):
+            continue
+        return line[:limit]
+    return "(empty)"
+
+
 @dataclass
 class ScriptedClient:
     """Deterministic, keyless client that drives the whole recursion offline.
@@ -323,7 +337,7 @@ class ScriptedClient:
             return override
 
         base = strip_marker(prompt)
-        head = base.splitlines()[0][:120] if base else "(empty)"
+        head = _first_content_line(base)
         if purpose == "aggregate":
             return f"Combined answer [{_digest(prompt)}] covering: {head}"
         return f"Answer [{_digest(prompt)}] to: {head}"
@@ -375,6 +389,12 @@ class BudgetedCaller:
         self.node_id = node_id
         self.journal = journal
         self.max_output_tokens = max_output_tokens
+        # This node's own spend, so a NodeRecord can report what it cost
+        # separately from what its children cost.
+        self.usage = Usage.zero()
+        self.cost_usd = 0.0
+        self.latency_s = 0.0
+        self.call_count = 0
 
     def budget_for(self, system: str, prompt: str) -> int:
         """How many output tokens this node can afford for one call.
@@ -406,6 +426,10 @@ class BudgetedCaller:
                 max_tokens=max_tokens, purpose=purpose)
 
         self.allowance.charge(response.usage)
+        self.usage = self.usage + response.usage
+        self.cost_usd += response.cost_usd
+        self.latency_s += response.latency_s
+        self.call_count += 1
         if self.journal is not None:
             self.journal.model_call(
                 self.node_id, purpose, response.usage, response.cost_usd,

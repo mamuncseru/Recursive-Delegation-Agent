@@ -54,7 +54,7 @@ One commit per phase; each phase leaves the repo working and tested.
 - [x] **Phase 4 — Complexity triage.** Structured decision per node —
       `{complexity, strategy: solve|decompose, reasoning, subtasks[]}` — plus the
       guards that override the model: depth cap and budget floor force `solve`.
-- [ ] **Phase 5 — Recursive delegation engine.** The loop that ties it together:
+- [x] **Phase 5 — Recursive delegation engine.** The loop that ties it together:
       triage → solve, or decompose → allocate budget → spawn a child agent per
       subtask → aggregate. Handles partial and failed children, records a node per
       agent, and returns the root answer.
