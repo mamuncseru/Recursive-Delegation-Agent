@@ -40,7 +40,7 @@ One commit per phase; each phase leaves the repo working and tested.
 
 - [x] **Phase 0 — Scaffold.** Git repo, `.venv`, deps (`anthropic`, `pytest`),
       `delegator` package skeleton, roadmap, smoke test.
-- [ ] **Phase 1 — Core models & run journal.** Frozen dataclasses for tasks, node
+- [x] **Phase 1 — Core models & run journal.** Frozen dataclasses for tasks, node
       records, decisions, usage and run results; append-only JSONL journal with
       typed event helpers and a reader.
 - [ ] **Phase 2 — Shared budget ledger.** Thread-safe `BudgetLedger` over one
