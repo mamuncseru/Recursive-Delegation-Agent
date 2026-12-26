@@ -1,0 +1,97 @@
+site_name: Recursive Delegation Agent
+site_description: >-
+  An agent that estimates task complexity and either answers directly or splits
+  and spawns sub-agents recursively, bounded by a max depth and one shared token
+  budget, compared against a flat single agent on a 10-task suite.
+site_url: https://mamuncseru.github.io/Recursive-Delegation-Agent/
+repo_url: https://github.com/mamuncseru/Recursive-Delegation-Agent
+repo_name: mamuncseru/Recursive-Delegation-Agent
+edit_uri: ""
+copyright: Research project
+
+theme:
+  name: material
+  custom_dir: overrides
+  palette:
+    - scheme: default
+      primary: amber
+      accent: orange
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: amber
+      accent: orange
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - tables
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.arithmatex:
+      generic: true
+  - toc:
+      permalink: true
+
+plugins:
+  - search
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/mamuncseru/Recursive-Delegation-Agent
+  generator: false
+
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - End-to-End Guide: end-to-end.md
+  - Tutorials:
+      - Overview: tutorials/index.md
+      - "01 · Shared budget & reservations": tutorials/budget-ledger.md
+      - "02 · Triage & stop guards": tutorials/triage-guards.md
+      - "03 · Running & inspecting a tree": tutorials/delegation-tree.md
+      - "04 · Offline sweep & comparison report": tutorials/experiment-report.md
+  - Concepts: concepts.md
+  - Guides:
+      - Live runs with Claude: guides/live-runs.md
+      - Extending tasks & clients: guides/extending.md
+      - Visualization & event journal: guides/visualization.md
+  - Results: results.md
+  - Roadmap: roadmap.md
+  - Source ↗: https://github.com/mamuncseru/Recursive-Delegation-Agent

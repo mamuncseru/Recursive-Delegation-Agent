@@ -1,0 +1,243 @@
+{% extends "main.html" %}
+
+{% block content %}
+<style>
+  /* Landing page only: let the sections run edge to edge. */
+  .md-content__inner { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+  .md-content__inner::before { display: none; }
+  .md-main__inner.md-grid { margin-top: 0 !important; max-width: 100% !important; }
+  .md-content { max-width: 100% !important; }
+</style>
+
+{# ══════════════════════════════════════════════════════════════
+   HERO
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-hero">
+  <div class="ag-hero__inner">
+    <div>
+      <span class="ag-badge">Research project</span>
+      <h1>Solve it yourself,<br><em>or hire sub-agents.</em></h1>
+      <p class="ag-hero__sub">
+        An agent that estimates a task's complexity and either answers directly
+        or splits it and spawns a sub-agent per part — recursively. A max depth
+        stops the recursion, one shared token budget stops the spending, and
+        every run emits its delegation tree alongside a flat single-agent
+        baseline.
+      </p>
+      <div class="ag-hero__actions">
+        <a href="getting-started/" class="ag-btn ag-btn--primary">Get started →</a>
+        <a href="results/" class="ag-btn ag-btn--outline">See the results</a>
+      </div>
+    </div>
+    <div class="ag-hero__code">
+      <div class="ag-window">
+        <div class="ag-window__bar">
+          <span class="ag-window__dot"></span><span class="ag-window__dot"></span><span class="ag-window__dot"></span>
+          <span class="ag-window__title">python examples/offline_demo.py · delegation trees</span>
+        </div>
+<pre><span class="cm"># postmortem (c4) — 10 agents, depth 2, 6,560 tok</span>
+<span class="hl">n0 [decompose/model_choice]   own <span class="num">1,085</span> · sub <span class="ok">6,560</span></span>├── n1 [decompose/model_choice] own <span class="num">745</span> · sub 1,825
+│   ├── n4 [solve/model_choice] own <span class="num">540</span> · bud 6,976
+│   └── n5 [solve/model_choice] own <span class="num">540</span> · bud 6,975
+├── n2 [decompose/model_choice] own <span class="num">745</span> · sub 1,825
+└── n3 [decompose/model_choice] own <span class="num">745</span> · sub 1,825
+
+<span class="cm"># monolith_migration (c5) — budget floor stops depth 2</span>
+n0 [decompose/model_choice]   own <span class="num">1,714</span> · sub <span class="num">5,454</span>
+<span class="lo">├── n1 [solve/<span class="bad">budget_floor</span>]   own <span class="num">935</span> · bud 12,567</span>└── n2..n4 [solve/<span class="bad">budget_floor</span>] own <span class="num">935</span> each</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   THE QUESTION
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">The question</div>
+    <h2>Does recursive delegation buy enough quality to justify its token cost?</h2>
+    <div class="ag-question">
+      When an agent can decompose a task and spawn sub-agents under a shared
+      token budget, where on the complexity curve does delegation earn its keep
+      over a flat single agent — and where is it pure overhead?
+    </div>
+    <p class="ag-section__desc">
+      Both systems run the same <strong>10-task suite</strong> (two tasks per
+      complexity level, 1 through 5) with the same model client, the same token
+      budget, and the same per-call output cap. Every node records whether it
+      stopped by choice or under duress, and every comparison is judged by
+      deterministic checks plus a blind pairwise and rubric judge billed to its
+      own separate budget.
+    </p>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   DESIGN PRINCIPLES
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section ag-section--alt">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Design principles</div>
+    <h2>Four commitments, enforced in code</h2>
+    <p class="ag-section__desc">
+      Budget sharing, stopping guards, graceful degradation, and honest
+      evaluation are structural properties of the harness, not conventions.
+    </p>
+    <div class="ag-grid">
+      <div class="ag-card">
+        <div class="ag-card__icon">🪙</div>
+        <h3>One shared budget pool</h3>
+        <p>Every node draws from a single thread-safe <code>BudgetLedger</code>.
+          A parent <em>reserves</em> each child's slice before spawning it so
+          one greedy branch cannot starve its siblings, and refunds unspent
+          tokens on return.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">⚖️</div>
+        <h3>All-or-nothing splits</h3>
+        <p>If a parent cannot fund <em>every</em> subtask it proposed plus its
+          aggregation reserve, it refuses to decompose and answers directly.
+          Funding 3 of 5 subtasks would silently drop work and report success.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🧭</div>
+        <h3>Explicit stop reasons</h3>
+        <p>Every node records <code>model_choice</code>, <code>depth_capped</code>,
+          <code>budget_floor</code>, <code>budget_exhausted</code>, or
+          <code>error</code>. A tree full of forced stops measures the limits,
+          not the model.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🔍</div>
+        <h3>Position-bias-safe judging</h3>
+        <p>The judge draws from a separate ledger and runs blind pairwise
+          comparisons in <strong>both orderings</strong>. Verdicts that flip
+          when answers swap places are reported as splits, never handed to
+          whoever went second.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   FINDINGS / HARNESS NUMBERS
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">What the harness measures</div>
+    <h2>Complete offline suite; live quality awaits an API key</h2>
+    <p class="ag-section__desc">
+      All 11 phases are implemented and verified by 309 offline tests. Offline
+      runs use a deliberately neutral scripted judge so quality is never
+      manufactured; token overhead and tree shape are real. See the
+      <a href="results/">results page</a> for full tables.
+    </p>
+    <div class="ag-grid">
+      <div class="ag-card">
+        <div class="ag-stat">20.87×</div>
+        <h3>10-task offline token ratio</h3>
+        <p>54,093 recursive tokens vs 2,592 flat tokens across the 10-task suite
+          (64 agents vs 10) at 200k budget per task, scaling from 2.82× at c1 to
+          46.11× at c5.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">40 <small>/ 24</small></div>
+        <h3>Chosen vs. forced stops</h3>
+        <p>Across the 64 nodes of the 10-task offline run, 40 stopped by
+          <code>model_choice</code> and 24 hit <code>budget_floor</code> —
+          directly visible in the tree and report.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">10 tasks</div>
+        <h3>Five complexity bands</h3>
+        <p>Two self-contained tasks per complexity level (c1–c5), each pairing
+          deterministic answer checks with a multi-criterion rubric for the LLM
+          judge.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">309</div>
+        <h3>Offline tests passing</h3>
+        <p>Covers models, JSONL journal, thread-safe ledger, clients, triage
+          guards, recursive engine, ASCII/HTML trees, flat baseline, judge,
+          runner, report and CLI.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   TUTORIALS
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section ag-section--alt">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Learn by doing</div>
+    <h2>Tutorials</h2>
+    <p class="ag-section__desc">Every tutorial runs offline on CPU with zero API keys required.</p>
+    <div class="ag-grid">
+      <a href="tutorials/budget-ledger/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 01</div><h3>Shared budget &amp; reservations</h3></div>
+        <div class="ag-tut__body">
+          <p>Carve child allowances out of one <code>BudgetLedger</code>, see
+            all-or-nothing splits reject underfunded decompositions, and watch
+            unspent tokens refund back to the parent.</p>
+          <div class="ag-tags"><span class="ag-tag">Budget</span><span class="ag-tag">Offline</span><span class="ag-tag">10 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/triage-guards/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 02</div><h3>Triage &amp; stop guards</h3></div>
+        <div class="ag-tut__body">
+          <p>Run the structured-output triage decision and trigger every guard:
+            <code>model_choice</code>, <code>depth_capped</code>,
+            <code>budget_floor</code>, and <code>budget_exhausted</code>.</p>
+          <div class="ag-tags"><span class="ag-tag">Triage</span><span class="ag-tag">Offline</span><span class="ag-tag">10 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/delegation-tree/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 03</div><h3>Running &amp; inspecting a tree</h3></div>
+        <div class="ag-tut__body">
+          <p>Run both the recursive agent and <code>FlatAgent</code> on the same
+            task, then render the delegation tree in ASCII and standalone themed
+            HTML.</p>
+          <div class="ag-tags"><span class="ag-tag">Engine</span><span class="ag-tag">Trees</span><span class="ag-tag">15 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/experiment-report/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 04</div><h3>Offline sweep &amp; comparison report</h3></div>
+        <div class="ag-tut__body">
+          <p>Run the paired experiment harness, inspect both-order pairwise
+            judging and splits, and generate <code>comparison_report.md</code>
+            from saved results.</p>
+          <div class="ag-tags"><span class="ag-tag">Evaluation</span><span class="ag-tag">CLI</span><span class="ag-tag">15 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   QUICK START
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Quick start</div>
+    <h2>From clone to delegation trees in two minutes</h2>
+    <p class="ag-section__desc">No API key or network access needed for the offline demo and test suite.</p>
+    <div class="ag-steps">
+      <div class="ag-step"><div class="ag-step__num">01</div><h4>Clone</h4>
+        <p><code>git clone https://github.com/mamuncseru/Recursive-Delegation-Agent</code></p></div>
+      <div class="ag-step"><div class="ag-step__num">02</div><h4>Install</h4>
+        <p><code>pip install -r requirements.txt</code></p></div>
+      <div class="ag-step"><div class="ag-step__num">03</div><h4>Verify</h4>
+        <p><code>pytest</code>, 309 offline tests in under a second</p></div>
+      <div class="ag-step"><div class="ag-step__num">04</div><h4>Run the demo</h4>
+        <p><code>python examples/offline_demo.py</code>, trees + report + HTML</p></div>
+    </div>
+    <a href="getting-started/" class="ag-btn ag-btn--primary">Read the full guide →</a>
+  </div>
+</section>
+{% endblock %}
